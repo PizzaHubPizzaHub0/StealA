@@ -1,0 +1,168 @@
+--[[ 
+🍕 Pizza Hub
+BY: @PizzaHub0
+Game: Steal A Brainrot
+Executor: Delta
+]]--
+
+-------------------------------------------------
+-- SERVICES
+-------------------------------------------------
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local LP = Players.LocalPlayer
+local Char = LP.Character or LP.CharacterAdded:Wait()
+local HRP = Char:WaitForChild("HumanoidRootPart")
+
+-------------------------------------------------
+-- НАСТРОЙКИ БЕЗОПАСНОСТИ
+-------------------------------------------------
+local MOVE_SPEED = 28            -- ниже = безопаснее
+local MICRO_DELAY = 0.15
+local PLATFORM_OFFSET = Vector3.new(0,-4,0)
+
+-------------------------------------------------
+-- ПЛАТФОРМА
+-------------------------------------------------
+local platform = Instance.new("Part")
+platform.Size = Vector3.new(12,1,12)
+platform.Anchored = true
+platform.CanCollide = true
+platform.Transparency = 0.35
+platform.Name = "PizzaPlatform"
+platform.Parent = workspace
+
+RunService.Heartbeat:Connect(function()
+	if HRP then
+		platform.CFrame = HRP.CFrame + PLATFORM_OFFSET
+	end
+end)
+
+-------------------------------------------------
+-- SAFE MOVE
+-------------------------------------------------
+local function SafeMove(pos)
+	local dist = (HRP.Position - pos).Magnitude
+	local time = dist / MOVE_SPEED
+
+	local tween = TweenService:Create(
+		HRP,
+		TweenInfo.new(time, Enum.EasingStyle.Linear),
+		{CFrame = CFrame.new(pos)}
+	)
+
+	tween:Play()
+	tween.Completed:Wait()
+end
+
+-------------------------------------------------
+-- MICRO LAG MOVE (ANTI DETECT)
+-------------------------------------------------
+local function LagMove(targetPos)
+	while (HRP.Position - targetPos).Magnitude > 3 do
+		local dir = (targetPos - HRP.Position).Unit
+		local step = HRP.Position + dir * math.random(3,6)
+		SafeMove(step)
+		task.wait(MICRO_DELAY)
+	end
+end
+
+-------------------------------------------------
+-- MOVE TO PLAYER
+-------------------------------------------------
+local function MoveToPlayer(name)
+	for _,plr in pairs(Players:GetPlayers()) do
+		if plr ~= LP and plr.Name:lower():find(name:lower()) then
+			if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				LagMove(plr.Character.HumanoidRootPart.Position + Vector3.new(0,2,0))
+			end
+		end
+	end
+end
+
+-------------------------------------------------
+-- MOVE TO BASE
+-------------------------------------------------
+local function MoveToBase()
+	for _,obj in pairs(workspace:GetDescendants()) do
+		if obj:IsA("Part") and obj.Name:lower():find("base") then
+			LagMove(obj.Position + Vector3.new(0,3,0))
+			break
+		end
+	end
+end
+
+-------------------------------------------------
+-- ANTI DROP BRAINROT
+-------------------------------------------------
+task.spawn(function()
+	while task.wait(0.2) do
+		for _,tool in pairs(Char:GetChildren()) do
+			if tool:IsA("Tool") then
+				tool.Parent = Char
+			end
+		end
+	end
+end)
+
+-------------------------------------------------
+-- GUI
+-------------------------------------------------
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "PizzaHub"
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0,320,0,260)
+main.Position = UDim2.new(0.35,0,0.3,0)
+main.BackgroundColor3 = Color3.fromRGB(25,25,25)
+main.Active = true
+main.Draggable = true
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,0,40)
+title.Text = "🍕 Pizza Hub"
+title.TextColor3 = Color3.fromRGB(255,180,60)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.TextSize = 24
+
+local credit = Instance.new("TextLabel", main)
+credit.Position = UDim2.new(0,0,0,40)
+credit.Size = UDim2.new(1,0,0,20)
+credit.Text = "BY: @PizzaHub0"
+credit.TextColor3 = Color3.fromRGB(200,200,200)
+credit.BackgroundTransparency = 1
+credit.Font = Enum.Font.Gotham
+credit.TextSize = 14
+
+local nameBox = Instance.new("TextBox", main)
+nameBox.Position = UDim2.new(0.1,0,0.35,0)
+nameBox.Size = UDim2.new(0.8,0,0,35)
+nameBox.PlaceholderText = "Player Name"
+nameBox.Text = ""
+nameBox.BackgroundColor3 = Color3.fromRGB(40,40,40)
+nameBox.TextColor3 = Color3.new(1,1,1)
+
+local btnPlayer = Instance.new("TextButton", main)
+btnPlayer.Position = UDim2.new(0.1,0,0.55,0)
+btnPlayer.Size = UDim2.new(0.8,0,0,35)
+btnPlayer.Text = "Carry To Player"
+btnPlayer.BackgroundColor3 = Color3.fromRGB(255,140,40)
+
+btnPlayer.MouseButton1Click:Connect(function()
+	if nameBox.Text ~= "" then
+		MoveToPlayer(nameBox.Text)
+	end
+end)
+
+local btnBase = Instance.new("TextButton", main)
+btnBase.Position = UDim2.new(0.1,0,0.72,0)
+btnBase.Size = UDim2.new(0.8,0,0,35)
+btnBase.Text = "Carry To Base"
+btnBase.BackgroundColor3 = Color3.fromRGB(255,100,40)
+
+btnBase.MouseButton1Click:Connect(function()
+	MoveToBase()
+end)
